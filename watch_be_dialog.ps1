@@ -1,4 +1,7 @@
 ﻿# 常驻：找到 BattlEye「无法更新 / 是否仍要启动」对话框，直接点「是」按钮。
+
+$script:mutex = New-Object System.Threading.Mutex($false, 'Local\RGLBE_Watch')
+if (-not $script:mutex.WaitOne(0)) { Write-Host '已有实例在运行，本次退出。'; exit 0 }
 # 用 Win32 找子按钮，比 SendKeys 可靠（不依赖焦点）。
 $ErrorActionPreference = 'SilentlyContinue'
 $LOG = Join-Path (Split-Path -Parent $MyInvocation.MyCommand.Path) 'fix-log.txt'
