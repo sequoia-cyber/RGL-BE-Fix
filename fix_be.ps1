@@ -82,6 +82,9 @@ $admin = (New-Object Security.Principal.WindowsPrincipal($id)).IsInRole([Securit
 if (-not $admin) { Log '需要管理员权限（bat 会自动提权）。'; exit 1 }
 if (Get-Process -Name GTA5_Enhanced -ErrorAction SilentlyContinue) { Log 'GTA5_Enhanced 正在运行，不打断游戏。'; exit 0 }
 
+$script:mutex = New-Object System.Threading.Mutex($false, 'Local\RGLBE_FixBE')
+if (-not $script:mutex.WaitOne(0)) { Write-Host '已有实例在运行，本次退出。'; exit 0 }
+
 Log '=== BE 快速修复（不动游戏文件，目标 <3 分钟）==='
 Enable-NoRevocation
 Stop-Stuck
