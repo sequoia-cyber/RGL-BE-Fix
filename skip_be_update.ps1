@@ -15,6 +15,9 @@ $admin = (New-Object Security.Principal.WindowsPrincipal($id)).IsInRole([Securit
 if (-not $admin) { Log '需要管理员（bat 会自动提权）。'; exit 1 }
 if (Get-Process -Name GTA5_Enhanced -ErrorAction SilentlyContinue) { Log '游戏已在运行，不做操作。'; exit 0 }
 
+$script:mutex = New-Object System.Threading.Mutex($false, 'Local\RGLBE_Skip')
+if (-not $script:mutex.WaitOne(0)) { Write-Host '已有实例在运行，本次退出。'; exit 0 }
+
 Add-Type -Namespace Native -Name U -MemberDefinition @'
 [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string w);
 [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetWindowText(IntPtr h, System.Text.StringBuilder s, int m);
@@ -71,7 +74,7 @@ while ((Get-Date) -lt $deadline) {
     Start-Sleep -Milliseconds 500
     $null = Click-Yes
     $game = Get-Process -Name GTA5_Enhanced -ErrorAction SilentlyContinue
-    if ($game -and $game.MainWindowTitle -notmatch 'ERR_NO_LAUNCHER') { Log ('游戏已进入：{0}' -f $game.MainWindowTitle); $ok = $true; break }
+    if ($game -and $game.MainWindowTitle -and $game.MainWindowTitle -notmatch 'ERR_NO_LAUNCHER') { Log ('游戏已进入：{0}' -f $game.MainWindowTitle); $ok = $true; break }
 }
 
 Set-Block $false
