@@ -10,6 +10,9 @@ $id = [Security.Principal.WindowsIdentity]::GetCurrent()
 $admin = (New-Object Security.Principal.WindowsPrincipal($id)).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 if (-not $admin) { Log '需要管理员（bat 会自动提权）。'; exit 1 }
 Copy-Item $HOSTS ($HOSTS + '.bak.' + (Get-Date -Format yyyyMMddHHmmss)) -Force
+
+$script:mutex = New-Object System.Threading.Mutex($false, 'Local\RGLBE_Restore')
+if (-not $script:mutex.WaitOne(0)) { Write-Host '已有实例在运行，本次退出。'; exit 0 }
 $lines = Get-Content $HOSTS | Where-Object { $_ -notmatch 'battleye' }
 [IO.File]::WriteAllText($HOSTS, (($lines -join "`r`n") + "`r`n"), [Text.Encoding]::ASCII)
 & ipconfig /flushdns | Out-Null
