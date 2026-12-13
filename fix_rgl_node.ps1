@@ -14,6 +14,9 @@ $id = [Security.Principal.WindowsIdentity]::GetCurrent()
 $admin = (New-Object Security.Principal.WindowsPrincipal($id)).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 if (-not $admin) { Log '未获得管理员权限，未做任何修改。'; exit 1 }
 
+
+$script:mutex = New-Object System.Threading.Mutex($false, 'Local\RGLBE_RGLNode')
+if (-not $script:mutex.WaitOne(0)) { Write-Host '已有实例在运行，本次退出。'; exit 0 }
 Log '=== 修复 RGL 下载节点（管理员）==='
 
 $hosts = 'C:\Windows\System32\drivers\etc\hosts'
